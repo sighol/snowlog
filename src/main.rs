@@ -72,7 +72,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_max_level(tracing::Level::INFO)
         .init();
 
-    let db_url = std::env::var("DATABASE_URL").expect("Failed to find database url");
+    let db_url = std::env::var("DATABASE_URL").expect("Please set the DATABASE_URL env var");
     create_database_if_not_exists(&db_url);
     let pool = SqlitePoolOptions::new().connect(&db_url).await.unwrap();
 

@@ -1,6 +1,5 @@
 use anyhow::{self};
 use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
-use chrono_tz::Europe::Oslo;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, SqlitePool};
 use std::collections::hash_map::DefaultHasher;
@@ -29,10 +28,17 @@ pub struct Activity {
     pub description: String,
 }
 
+fn parse_datetime(s: &str) -> NaiveDateTime {
+    NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S").expect("Date time is not valid")
+}
+
+fn datetime_to_str(dt: &NaiveDateTime) -> String {
+    dt.format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
 impl From<ActivityRow> for Activity {
     fn from(value: ActivityRow) -> Self {
-        let date = NaiveDateTime::parse_from_str(&value.date, "%Y-%m-%d %H:%M:%S")
-            .expect("Date time is not valid");
+        let date = parse_datetime(&value.date);
 
         Activity {
             id: Some(value.id),
@@ -75,11 +81,7 @@ pub async fn get_activities_from(
     con: &SqlitePool,
     from: NaiveDateTime,
 ) -> anyhow::Result<Vec<Activity>> {
-    let timestamp = from
-        .and_local_timezone(Oslo)
-        .earliest()
-        .unwrap()
-        .timestamp();
+    let timestamp = datetime_to_str(&from);
 
     let response = sqlx::query_as!(
         ActivityRow,
@@ -262,6 +264,8 @@ pub async fn get_summary(
     from: NaiveDateTime,
     to: NaiveDateTime,
 ) -> anyhow::Result<Vec<Summary>> {
+    let from = datetime_to_str(&from);
+    let to = datetime_to_str(&to);
     let response = sqlx::query_as!(
         SummaryRow,
         r"
@@ -318,7 +322,7 @@ mod tests {
         let pool = setup().await;
         let activities = get_activities_from(
             &pool,
-            NaiveDateTime::from_str("2025-01-01T00:00:00").unwrap(),
+            NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap(),
         )
         .await
         .unwrap();
@@ -328,7 +332,7 @@ mod tests {
             &pool,
             Activity {
                 id: None,
-                date: NaiveDateTime::from_str("2025-01-01T00:00:00").unwrap(),
+                date: NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap(),
                 location: "Norefjell".to_owned(),
                 duration_hours: Some(3.14),
                 r#type: "Skis".into(),
@@ -342,7 +346,7 @@ mod tests {
 
         let activities = get_activities_from(
             &pool,
-            NaiveDateTime::from_str("2025-01-01T00:00:00").unwrap(),
+            NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap(),
         )
         .await
         .unwrap();
@@ -351,7 +355,7 @@ mod tests {
         let activity = activities.into_iter().next().unwrap();
         assert_eq!(Some(1), activity.id);
         assert_eq!(
-            NaiveDateTime::from_str("2025-01-01T00:00:00").unwrap(),
+            NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap(),
             activity.date
         );
         assert_eq!(Some(3.14), activity.duration_hours);
@@ -364,7 +368,7 @@ mod tests {
             &pool,
             Activity {
                 id: Some(activity.id.unwrap()),
-                date: NaiveDateTime::from_str("2025-02-03T04:05:06").unwrap(),
+                date: NaiveDateTime::from_str("2026-02-03T04:05:06").unwrap(),
                 location: "Tryvann".to_owned(),
                 duration_hours: Some(56.55),
                 r#type: "Snowboarding".to_owned(),
@@ -378,7 +382,7 @@ mod tests {
 
         let activities = get_activities_from(
             &pool,
-            NaiveDateTime::from_str("2025-01-01T00:00:00").unwrap(),
+            NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap(),
         )
         .await
         .unwrap();
@@ -390,7 +394,7 @@ mod tests {
             .unwrap();
         assert_eq!(Some(1), activity.id);
         assert_eq!(
-            NaiveDateTime::from_str("2025-02-03T04:05:06").unwrap(),
+            NaiveDateTime::from_str("2026-02-03T04:05:06").unwrap(),
             activity.date
         );
         assert_eq!(Some(56.55), activity.duration_hours);
@@ -399,8 +403,8 @@ mod tests {
         assert_eq!(Some(1.0), activity.score);
         assert_eq!("This was OK".to_owned(), activity.description);
 
-        let start = NaiveDateTime::from_str("2025-01-01T00:00:00").unwrap();
-        let stopped = NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap();
+        let start = NaiveDateTime::from_str("2026-01-01T00:00:00").unwrap();
+        let stopped = NaiveDateTime::from_str("2027-01-01T00:00:00").unwrap();
         let summary = get_summary(&pool, start, stopped).await.unwrap();
         assert_eq!(1, summary[0].days);
     }
