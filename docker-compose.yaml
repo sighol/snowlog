@@ -4,14 +4,8 @@ services:
     build: .
     environment:
       DATABASE_URL: sqlite:///log/db/db.sqlite
-    # restart: always
     volumes:
       - ./ui:/log/ui
       - ./db:/log/db
-    networks:
-      - caddy
-
-networks:
-  caddy:
-    name: caddy
-    external: true
+    ports:
+      - "127.0.0.1:8083:8080"

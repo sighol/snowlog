@@ -1,7 +1,7 @@
 additionalFiles:
 - ui
 name: snowlog
-registry: 10.0.0.6:5000
+registry: registry.home.sighol.com
 server: home-server
 build: |
   DATABASE_URL=sqlite://db.sqlite cargo sqlx prepare
