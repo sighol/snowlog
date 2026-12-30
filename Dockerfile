@@ -1,4 +1,4 @@
-FROM rust:1.84-bookworm AS build
+FROM rust:1.101.0 AS build
 ENV PKG_CONFIG_ALLOW_CROSS=1
 
 RUN USER=root cargo new --bin log
@@ -17,7 +17,7 @@ COPY .sqlx .sqlx
 
 RUN cargo build --release --bin log
 
-FROM debian:bookworm
+FROM debian:trixie
 WORKDIR /log
 RUN apt-get update && apt-get install libsqlite3-dev -y
 COPY --from=build /log/target/release/log log
